@@ -34,12 +34,12 @@ def test_e2e_list_symbols_spot():
 
 @pytest.mark.e2e
 @pytest.mark.skipif(not os.environ.get("RUN_E2E"), reason=_E2E_REASON)
-def test_e2e_fetch_klines_futures_recent():
-    df = fetch_klines(market="futures", symbol="BTCUSDT", interval="1m")
-    assert len(df) > 0
-    assert len(df) <= 1000
-    # sanity check on price range (BTC > $1k throughout history)
-    assert df["close"].min() > 1000
-    # schema check
+@pytest.mark.parametrize("market", ["futures", "spot"])
+def test_e2e_fetch_klines_one_closed_utc_day(market):
+    df = fetch_klines(market=market, symbol="BTCUSDT", start="2024-01-01", end="2024-01-01")
+    day = 1704067200000  # 2024-01-01 00:00 UTC
+    assert df["open_time"].tolist() == [day + i * 60_000 for i in range(1440)]
+    assert (df["close_time"] == df["open_time"] + 59_999).all()
     assert list(df.columns) == ["open_time", "open", "high", "low", "close",
                                  "volume", "close_time"]
+    assert df["close"].min() > 1000
